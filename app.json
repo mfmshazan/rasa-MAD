@@ -1,11 +1,12 @@
 {
   "expo": {
-    "name": "Food-recipie",
-    "slug": "Food-recipie",
+    "name": "Rasa",
+    "slug": "rasa-food-recipes",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "scheme": "rasa",
     "ios": {
       "supportsTablet": true
     },
@@ -20,6 +21,16 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Rasa needs access to your photos so you can attach a picture to a saved recipe.",
+          "cameraPermission": "Rasa needs access to your camera so you can take a photo for a saved recipe."
+        }
+      ]
+    ]
   }
 }

@@ -1,3 +1,5 @@
+// Must be the first import so gesture-handler installs before React Navigation uses it.
+import 'react-native-gesture-handler';
 import { registerRootComponent } from 'expo';
 
 import App from './App';
