@@ -22,8 +22,21 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
+    "splash": {
+      "backgroundColor": "#F4511E",
+      "resizeMode": "contain",
+      "image": "./assets/splash-icon.png"
+    },
     "plugins": [
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F4511E",
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain"
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -31,7 +44,9 @@
           "cameraPermission": "Rasa needs access to your camera so you can take a photo for a saved recipe."
         }
       ],
-      "expo-image"
+      "expo-image",
+      "expo-font",
+      "expo-splash-screen"
     ]
   }
 }
