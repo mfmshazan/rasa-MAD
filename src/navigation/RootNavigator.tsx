@@ -4,9 +4,8 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/
 import { LoadingView } from '@/components';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
-import { authApi } from '@/features/auth/authApi';
-import { bootstrapFinished, setCredentials } from '@/features/auth/authSlice';
-import { deleteToken, getToken } from '@/features/auth/secureToken';
+import { authService, mapUser } from '@/features/auth/authService';
+import { clearCredentials, setCredentials } from '@/features/auth/authSlice';
 import { AuthStack } from './AuthStack';
 import { AppTabs } from './AppTabs';
 
@@ -15,41 +14,19 @@ export const RootNavigator = () => {
   const { theme, isDark } = useTheme();
   const { token, isBootstrapping } = useAppSelector((state) => state.auth);
 
-  // On cold start, try to restore a session from the securely stored token.
+  // A single Supabase listener drives auth state: it fires INITIAL_SESSION on launch
+  // (restoring any saved session), then SIGNED_IN / SIGNED_OUT / TOKEN_REFRESHED as they happen.
   useEffect(() => {
-    let active = true;
-    const restoreSession = async () => {
-      const storedToken = await getToken();
-      if (!storedToken) {
-        dispatch(bootstrapFinished());
-        return;
-      }
-      try {
-        const me = await dispatch(authApi.endpoints.getMe.initiate(storedToken)).unwrap();
-        if (!active) {
-          return;
-        }
+    const { data } = authService.onAuthStateChange((_event, session) => {
+      if (session) {
         dispatch(
-          setCredentials({
-            token: storedToken,
-            user: {
-              id: me.id,
-              username: me.username,
-              firstName: me.firstName,
-              email: me.email,
-              image: me.image,
-            },
-          }),
+          setCredentials({ token: session.access_token, user: mapUser(session.user) }),
         );
-      } catch {
-        await deleteToken();
-        dispatch(bootstrapFinished());
+      } else {
+        dispatch(clearCredentials());
       }
-    };
-    restoreSession();
-    return () => {
-      active = false;
-    };
+    });
+    return () => data.subscription.unsubscribe();
   }, [dispatch]);
 
   const navTheme = isDark ? DarkTheme : DefaultTheme;

@@ -1,17 +1,16 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export interface AuthUser {
-  id: number;
-  username: string;
-  firstName: string;
+  id: string;
   email: string;
-  image: string;
+  firstName: string;
+  avatarUrl?: string;
 }
 
 export interface AuthState {
   user: AuthUser | null;
   token: string | null;
-  /** True until we have checked secure storage for an existing session on launch. */
+  /** True until we have checked for an existing Supabase session on launch. */
   isBootstrapping: boolean;
 }
 

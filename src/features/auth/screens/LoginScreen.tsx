@@ -11,19 +11,15 @@ import {
 } from 'react-native';
 
 import { Button, Input, Screen } from '@/components';
-import { useAppDispatch } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import type { AuthStackScreenProps } from '@/navigation/types';
-import { useLoginMutation } from '../authApi';
-import { setCredentials } from '../authSlice';
-import { saveToken } from '../secureToken';
+import { authService } from '../authService';
 import { LoginForm, loginSchema } from '../validation';
 
 export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
   const { theme } = useTheme();
-  const dispatch = useAppDispatch();
-  const [login, { isLoading }] = useLoginMutation();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
 
   const {
     control,
@@ -31,28 +27,21 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { username: '', password: '' },
+    defaultValues: { email: '', password: '' },
   });
 
   const onSubmit = async (values: LoginForm) => {
     setServerError(null);
-    try {
-      const result = await login(values).unwrap();
-      await saveToken(result.accessToken);
-      dispatch(
-        setCredentials({
-          token: result.accessToken,
-          user: {
-            id: result.id,
-            username: result.username,
-            firstName: result.firstName,
-            email: result.email,
-            image: result.image,
-          },
-        }),
+    setSubmitting(true);
+    // On success, the auth state listener in RootNavigator moves us into the app.
+    const { error } = await authService.signIn(values.email, values.password);
+    setSubmitting(false);
+    if (error) {
+      setServerError(
+        /confirm/i.test(error.message)
+          ? 'Please confirm your email first, then log in.'
+          : 'Invalid email or password. Please try again.',
       );
-    } catch {
-      setServerError('Invalid username or password. Please try again.');
     }
   };
 
@@ -72,17 +61,18 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
 
           <Controller
             control={control}
-            name="username"
+            name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Username"
-                placeholder="emilys"
+                label="Email"
+                placeholder="you@example.com"
+                keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
                 value={value}
                 onChangeText={onChange}
                 onBlur={onBlur}
-                error={errors.username?.message}
+                error={errors.email?.message}
               />
             )}
           />
@@ -109,17 +99,13 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
             </Text>
           ) : null}
 
-          <Button title="Log in" onPress={handleSubmit(onSubmit)} loading={isLoading} />
+          <Button title="Log in" onPress={handleSubmit(onSubmit)} loading={submitting} />
 
           <Button
             title="New here? Create an account"
             variant="secondary"
             onPress={() => navigation.navigate('Register')}
           />
-
-          <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
-            Demo login: emilys / emilyspass
-          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

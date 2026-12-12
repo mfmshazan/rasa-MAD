@@ -14,13 +14,13 @@ import {
 import { Button, Input, Screen } from '@/components';
 import { useTheme } from '@/theme/ThemeContext';
 import type { AuthStackScreenProps } from '@/navigation/types';
-import { useRegisterMutation } from '../authApi';
+import { authService } from '../authService';
 import { RegisterForm, registerSchema } from '../validation';
 
 export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>) => {
   const { theme } = useTheme();
-  const [registerUser, { isLoading }] = useRegisterMutation();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
 
   const {
     control,
@@ -30,7 +30,6 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
     resolver: zodResolver(registerSchema),
     defaultValues: {
       firstName: '',
-      username: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -39,20 +38,29 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
 
   const onSubmit = async (values: RegisterForm) => {
     setServerError(null);
-    try {
-      // DummyJSON simulates registration (/users/add), so we just confirm and redirect to login.
-      await registerUser({
-        firstName: values.firstName,
-        username: values.username,
-        email: values.email,
-        password: values.password,
-      }).unwrap();
-      Alert.alert('Account created', 'You can now log in with your new account.', [
-        { text: 'OK', onPress: () => navigation.navigate('Login') },
-      ]);
-    } catch {
-      setServerError('Could not create your account. Please try again.');
+    setSubmitting(true);
+    const { data, error } = await authService.signUp(
+      values.email,
+      values.password,
+      values.firstName,
+    );
+    setSubmitting(false);
+
+    if (error) {
+      setServerError(error.message);
+      return;
     }
+
+    // If the project requires email confirmation, there's no session yet.
+    if (!data.session) {
+      Alert.alert(
+        'Confirm your email',
+        'We sent you a confirmation link. Tap it, then log in.',
+        [{ text: 'OK', onPress: () => navigation.navigate('Login') }],
+      );
+      return;
+    }
+    // Otherwise the auth listener in RootNavigator logs us straight in.
   };
 
   return (
@@ -81,21 +89,6 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
                 onChangeText={onChange}
                 onBlur={onBlur}
                 error={errors.firstName?.message}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="username"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Username"
-                autoCapitalize="none"
-                autoCorrect={false}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.username?.message}
               />
             )}
           />
@@ -150,7 +143,7 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
             </Text>
           ) : null}
 
-          <Button title="Create account" onPress={handleSubmit(onSubmit)} loading={isLoading} />
+          <Button title="Create account" onPress={handleSubmit(onSubmit)} loading={submitting} />
           <Button
             title="Back to login"
             variant="secondary"

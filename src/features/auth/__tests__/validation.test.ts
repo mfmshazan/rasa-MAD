@@ -1,18 +1,18 @@
 import { loginSchema, registerSchema } from '../validation';
 
 describe('loginSchema', () => {
-  it('accepts a valid username and password', () => {
-    const result = loginSchema.safeParse({ username: 'emilys', password: 'emilyspass' });
+  it('accepts a valid email and password', () => {
+    const result = loginSchema.safeParse({ email: 'chef@example.com', password: 'secret123' });
     expect(result.success).toBe(true);
   });
 
-  it('rejects an empty username', () => {
-    const result = loginSchema.safeParse({ username: '', password: 'emilyspass' });
+  it('rejects an invalid email', () => {
+    const result = loginSchema.safeParse({ email: 'not-an-email', password: 'secret123' });
     expect(result.success).toBe(false);
   });
 
   it('rejects a password shorter than 6 characters', () => {
-    const result = loginSchema.safeParse({ username: 'emilys', password: '123' });
+    const result = loginSchema.safeParse({ email: 'chef@example.com', password: '123' });
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0].message).toMatch(/at least 6/i);
@@ -23,7 +23,6 @@ describe('loginSchema', () => {
 describe('registerSchema', () => {
   const base = {
     firstName: 'Emily',
-    username: 'emilys',
     email: 'emily@example.com',
     password: 'secret123',
     confirmPassword: 'secret123',
@@ -41,8 +40,8 @@ describe('registerSchema', () => {
     }
   });
 
-  it('rejects an invalid email', () => {
-    const result = registerSchema.safeParse({ ...base, email: 'not-an-email' });
+  it('rejects a missing first name', () => {
+    const result = registerSchema.safeParse({ ...base, firstName: '' });
     expect(result.success).toBe(false);
   });
 });

@@ -2,19 +2,17 @@ import React from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button, Card, Icon, Screen } from '@/components';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
-import { clearCredentials } from '@/features/auth/authSlice';
-import { deleteToken } from '@/features/auth/secureToken';
+import { authService } from '@/features/auth/authService';
 
 export const SettingsScreen = () => {
   const { theme, isDark, toggleTheme } = useTheme();
-  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
 
-  const handleLogout = async () => {
-    await deleteToken();
-    dispatch(clearCredentials());
+  // Signing out triggers the auth listener in RootNavigator, which clears the session.
+  const handleLogout = () => {
+    authService.signOut();
   };
 
   return (
@@ -32,7 +30,7 @@ export const SettingsScreen = () => {
             {user?.firstName ?? 'Guest'}
           </Text>
           <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
-            @{user?.username ?? 'unknown'}
+            {user?.email ?? 'unknown'}
           </Text>
         </View>
       </Card>
