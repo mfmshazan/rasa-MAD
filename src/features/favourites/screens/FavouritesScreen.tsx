@@ -1,11 +1,15 @@
 import React from 'react';
-import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
+import { Image } from 'expo-image';
 
 import { Card, EmptyView, Icon, Screen } from '@/components';
 import { useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import type { AppTabScreenProps } from '@/navigation/types';
 import { selectFavouritesList } from '../selectors';
+
+const Separator = () => <View style={styles.separator} />;
 
 export const FavouritesScreen = ({ navigation }: AppTabScreenProps<'Favourites'>) => {
   const { theme } = useTheme();
@@ -31,14 +35,20 @@ export const FavouritesScreen = ({ navigation }: AppTabScreenProps<'Favourites'>
   return (
     <Screen edges={['top']}>
       <Text style={[theme.typography.h1, { color: theme.colors.text }]}>Favourites</Text>
-      <FlatList
+      <FlashList
         data={favourites}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        ItemSeparatorComponent={Separator}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <Card onPress={() => openDetails(item.id)} style={styles.row}>
-            <Image source={{ uri: item.photoUri ?? item.thumbnail }} style={styles.thumb} />
+            <Image
+              source={{ uri: item.photoUri ?? item.thumbnail }}
+              style={styles.thumb}
+              contentFit="cover"
+              transition={150}
+            />
             <View style={styles.rowBody}>
               <Text
                 numberOfLines={1}
@@ -73,8 +83,10 @@ export const FavouritesScreen = ({ navigation }: AppTabScreenProps<'Favourites'>
 
 const styles = StyleSheet.create({
   list: {
-    gap: 12,
     paddingVertical: 12,
+  },
+  separator: {
+    height: 12,
   },
   row: {
     flexDirection: 'row',

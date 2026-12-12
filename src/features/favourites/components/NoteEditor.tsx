@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
-import {
-  Alert,
-  Image,
-  Linking,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import { Button, Icon } from '@/components';
@@ -129,7 +122,12 @@ export const NoteEditor = ({ mealId }: NoteEditorProps) => {
 
       {favourite.photoUri ? (
         <View style={styles.photoBlock}>
-          <Image source={{ uri: favourite.photoUri }} style={styles.photo} />
+          <Image
+            source={{ uri: favourite.photoUri }}
+            style={styles.photo}
+            contentFit="cover"
+            transition={150}
+          />
           <View style={styles.photoActions}>
             <Button
               title="Replace"
