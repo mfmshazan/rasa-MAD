@@ -22,7 +22,6 @@ describe('loginSchema', () => {
 
 describe('registerSchema', () => {
   const base = {
-    firstName: 'Emily',
     email: 'emily@example.com',
     password: 'secret123',
     confirmPassword: 'secret123',
@@ -40,8 +39,8 @@ describe('registerSchema', () => {
     }
   });
 
-  it('rejects a missing first name', () => {
-    const result = registerSchema.safeParse({ ...base, firstName: '' });
+  it('rejects an invalid email', () => {
+    const result = registerSchema.safeParse({ ...base, email: 'nope' });
     expect(result.success).toBe(false);
   });
 });

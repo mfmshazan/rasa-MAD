@@ -10,8 +10,9 @@ import {
   View,
 } from 'react-native';
 
-import { Button, Input, Screen } from '@/components';
+import { AgreementCheckbox, Button, Input, Screen, SocialRow } from '@/components';
 import { useTheme } from '@/theme/ThemeContext';
+import { showComingSoon } from '@/utils/comingSoon';
 import type { AuthStackScreenProps } from '@/navigation/types';
 import { authService } from '../authService';
 import { LoginForm, loginSchema } from '../validation';
@@ -20,6 +21,8 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
   const { theme } = useTheme();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const [agreed, setAgreed] = React.useState(false);
+  const [agreeError, setAgreeError] = React.useState<string | null>(null);
 
   const {
     control,
@@ -31,9 +34,14 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
   });
 
   const onSubmit = async (values: LoginForm) => {
+    if (!agreed) {
+      setAgreeError('Please accept the User Agreement to continue.');
+      return;
+    }
+    setAgreeError(null);
     setServerError(null);
     setSubmitting(true);
-    // On success, the auth state listener in RootNavigator moves us into the app.
+    // On success, the auth listener in RootNavigator moves us into the app.
     const { error } = await authService.signIn(values.email, values.password);
     setSubmitting(false);
     if (error) {
@@ -53,9 +61,9 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Text style={[theme.typography.h1, { color: theme.colors.primary }]}>Rasa</Text>
+            <Text style={[styles.wordmark, { color: theme.colors.primary }]}>Rasa.</Text>
             <Text style={[theme.typography.body, { color: theme.colors.textMuted }]}>
-              Discover recipes and save your favourites.
+              Welcome back — log in to your recipes.
             </Text>
           </View>
 
@@ -64,8 +72,8 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
             name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Email"
-                placeholder="you@example.com"
+                label="Email Address"
+                placeholder="Enter your email address"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -83,7 +91,7 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 label="Password"
-                placeholder="••••••••"
+                placeholder="Enter your password"
                 secureTextEntry
                 value={value}
                 onChangeText={onChange}
@@ -93,19 +101,36 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
             )}
           />
 
+          <Text
+            style={[styles.forgot, theme.typography.caption, { color: theme.colors.primary }]}
+            onPress={() => showComingSoon('Password reset')}
+          >
+            Forgot password?
+          </Text>
+
+          <AgreementCheckbox checked={agreed} onChange={setAgreed} error={agreeError ?? undefined} />
+
           {serverError ? (
             <Text style={[theme.typography.caption, { color: theme.colors.danger }]}>
               {serverError}
             </Text>
           ) : null}
 
-          <Button title="Log in" onPress={handleSubmit(onSubmit)} loading={submitting} />
+          <Button title="Sign in" onPress={handleSubmit(onSubmit)} loading={submitting} />
 
-          <Button
-            title="New here? Create an account"
-            variant="secondary"
-            onPress={() => navigation.navigate('Register')}
-          />
+          <SocialRow prompt="Sign in with" />
+
+          <View style={styles.footer}>
+            <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
+              Don&apos;t have an account?{' '}
+            </Text>
+            <Text
+              style={[theme.typography.caption, styles.link, { color: theme.colors.primary }]}
+              onPress={() => navigation.navigate('Register')}
+            >
+              Sign Up
+            </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -120,8 +145,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
   },
-  header: {
-    gap: 6,
-    marginBottom: 12,
-  },
+  header: { gap: 6, marginBottom: 12, alignItems: 'center' },
+  wordmark: { fontSize: 40, fontWeight: '800' },
+  forgot: { textAlign: 'right', fontWeight: '600', marginTop: -6 },
+  footer: { flexDirection: 'row', justifyContent: 'center' },
+  link: { fontWeight: '700' },
 });

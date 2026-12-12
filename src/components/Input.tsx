@@ -1,5 +1,6 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -9,6 +10,7 @@ import {
 
 import { useTheme } from '@/theme/ThemeContext';
 import { HIT_SIZE } from '@/theme/tokens';
+import { Icon } from './Icon';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -16,8 +18,11 @@ interface InputProps extends TextInputProps {
 }
 
 export const Input = forwardRef<React.ComponentRef<typeof TextInput>, InputProps>(
-  ({ label, error, style, ...rest }, ref) => {
+  ({ label, error, style, secureTextEntry, ...rest }, ref) => {
     const { theme } = useTheme();
+    const isSecure = Boolean(secureTextEntry);
+    const [hidden, setHidden] = useState(true);
+
     return (
       <View style={styles.wrapper}>
         {label ? (
@@ -25,22 +30,35 @@ export const Input = forwardRef<React.ComponentRef<typeof TextInput>, InputProps
             {label}
           </Text>
         ) : null}
-        <TextInput
-          ref={ref}
-          placeholderTextColor={theme.colors.textMuted}
+        <View
           style={[
-            styles.input,
-            theme.typography.body,
+            styles.row,
             {
-              color: theme.colors.text,
               backgroundColor: theme.colors.surfaceAlt,
               borderColor: error ? theme.colors.danger : theme.colors.border,
               borderRadius: theme.radii.md,
             },
-            style,
           ]}
-          {...rest}
-        />
+        >
+          <TextInput
+            ref={ref}
+            placeholderTextColor={theme.colors.textMuted}
+            secureTextEntry={isSecure && hidden}
+            style={[styles.input, theme.typography.body, { color: theme.colors.text }, style]}
+            {...rest}
+          />
+          {isSecure ? (
+            <Pressable
+              onPress={() => setHidden((h) => !h)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+              style={styles.toggle}
+            >
+              <Icon name={hidden ? 'eye-off' : 'eye'} size={20} color={theme.colors.textMuted} />
+            </Pressable>
+          ) : null}
+        </View>
         {error ? (
           <Text style={[theme.typography.caption, { color: theme.colors.danger }]}>
             {error}
@@ -57,9 +75,18 @@ const styles = StyleSheet.create({
   wrapper: {
     gap: 6,
   },
-  input: {
+  row: {
     minHeight: HIT_SIZE,
     borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 14,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 12,
+  },
+  toggle: {
+    paddingLeft: 10,
   },
 });

@@ -1,6 +1,8 @@
 export { AppErrorBoundary } from './AppErrorBoundary';
 export { Button } from './Button';
+export { AgreementCheckbox } from './Checkbox';
 export { FavouriteButton } from './FavouriteButton';
+export { SocialRow } from './SocialRow';
 export { Card } from './Card';
 export { Icon } from './Icon';
 export type { FeatherName } from './Icon';

@@ -26,11 +26,13 @@ export const authService = {
   signIn: (email: string, password: string) =>
     supabase.auth.signInWithPassword({ email, password }),
 
-  signUp: (email: string, password: string, firstName: string) =>
+  signUp: (email: string, password: string, firstName?: string) =>
     supabase.auth.signUp({
       email,
       password,
-      options: { data: { first_name: firstName, full_name: firstName } },
+      options: firstName
+        ? { data: { first_name: firstName, full_name: firstName } }
+        : undefined,
     }),
 
   signOut: () => supabase.auth.signOut(),

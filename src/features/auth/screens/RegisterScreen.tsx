@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { Button, Input, Screen } from '@/components';
+import { AgreementCheckbox, Button, Input, Screen, SocialRow } from '@/components';
 import { useTheme } from '@/theme/ThemeContext';
 import type { AuthStackScreenProps } from '@/navigation/types';
 import { authService } from '../authService';
@@ -21,6 +21,8 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
   const { theme } = useTheme();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const [agreed, setAgreed] = React.useState(false);
+  const [agreeError, setAgreeError] = React.useState<string | null>(null);
 
   const {
     control,
@@ -28,22 +30,18 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
     formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      firstName: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-    },
+    defaultValues: { email: '', password: '', confirmPassword: '' },
   });
 
   const onSubmit = async (values: RegisterForm) => {
+    if (!agreed) {
+      setAgreeError('Please accept the User Agreement to continue.');
+      return;
+    }
+    setAgreeError(null);
     setServerError(null);
     setSubmitting(true);
-    const { data, error } = await authService.signUp(
-      values.email,
-      values.password,
-      values.firstName,
-    );
+    const { data, error } = await authService.signUp(values.email, values.password);
     setSubmitting(false);
 
     if (error) {
@@ -71,33 +69,19 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Text style={[theme.typography.h2, { color: theme.colors.text }]}>
-              Create account
-            </Text>
+            <Text style={[styles.wordmark, { color: theme.colors.primary }]}>Rasa.</Text>
             <Text style={[theme.typography.body, { color: theme.colors.textMuted }]}>
-              Join Rasa to save recipes with your own notes and photos.
+              Create an account to save recipes with your own notes and photos.
             </Text>
           </View>
 
           <Controller
             control={control}
-            name="firstName"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="First name"
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.firstName?.message}
-              />
-            )}
-          />
-          <Controller
-            control={control}
             name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Email"
+                label="Email Address"
+                placeholder="Enter your email address"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -114,6 +98,7 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 label="Password"
+                placeholder="Enter your password"
                 secureTextEntry
                 value={value}
                 onChangeText={onChange}
@@ -127,7 +112,8 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
             name="confirmPassword"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
-                label="Confirm password"
+                label="Confirm Password"
+                placeholder="Re-enter your password"
                 secureTextEntry
                 value={value}
                 onChangeText={onChange}
@@ -137,18 +123,29 @@ export const RegisterScreen = ({ navigation }: AuthStackScreenProps<'Register'>)
             )}
           />
 
+          <AgreementCheckbox checked={agreed} onChange={setAgreed} error={agreeError ?? undefined} />
+
           {serverError ? (
             <Text style={[theme.typography.caption, { color: theme.colors.danger }]}>
               {serverError}
             </Text>
           ) : null}
 
-          <Button title="Create account" onPress={handleSubmit(onSubmit)} loading={submitting} />
-          <Button
-            title="Back to login"
-            variant="secondary"
-            onPress={() => navigation.navigate('Login')}
-          />
+          <Button title="Sign up" onPress={handleSubmit(onSubmit)} loading={submitting} />
+
+          <SocialRow prompt="Sign up with" />
+
+          <View style={styles.footer}>
+            <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
+              Already have an account?{' '}
+            </Text>
+            <Text
+              style={[theme.typography.caption, styles.link, { color: theme.colors.primary }]}
+              onPress={() => navigation.navigate('Login')}
+            >
+              Sign In
+            </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -163,8 +160,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
   },
-  header: {
-    gap: 6,
-    marginBottom: 8,
-  },
+  header: { gap: 6, marginBottom: 8, alignItems: 'center' },
+  wordmark: { fontSize: 40, fontWeight: '800' },
+  footer: { flexDirection: 'row', justifyContent: 'center' },
+  link: { fontWeight: '700' },
 });
