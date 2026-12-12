@@ -1,8 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { Pressable } from 'react-native';
 
-import { Card, Icon } from '@/components';
 import { useTheme } from '@/theme/ThemeContext';
 import type { MealSummary } from '../types';
 
@@ -10,44 +15,93 @@ interface MealCardProps {
   meal: MealSummary;
   isFavourite: boolean;
   onPress: () => void;
+  onFavouritePress?: () => void;
 }
 
-export const MealCard = ({ meal, isFavourite, onPress }: MealCardProps) => {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+export const MealCard = ({ meal, isFavourite, onPress, onFavouritePress }: MealCardProps) => {
   const { theme } = useTheme();
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }), [scale]);
+
+  const handlePressIn = () => {
+    scale.value = withSpring(0.97, { damping: 15, stiffness: 300 });
+  };
+  const handlePressOut = () => {
+    scale.value = withSpring(1, { damping: 15, stiffness: 300 });
+  };
+
   return (
-    <Card onPress={onPress} style={styles.card}>
-      <Image
-        source={{ uri: meal.strMealThumb }}
-        style={styles.image}
-        contentFit="cover"
-        transition={200}
-      />
-      {isFavourite ? (
-        <View style={[styles.badge, { backgroundColor: theme.colors.overlay }]}>
-          <Icon name="heart" size={16} color={theme.colors.primaryText} />
-        </View>
-      ) : null}
-      <View style={styles.body}>
-        <Text
-          numberOfLines={2}
-          style={[theme.typography.title, { color: theme.colors.text }]}
+    <Animated.View style={[styles.wrapper, animatedStyle]}>
+      <AnimatedPressable
+        accessibilityRole="button"
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={[
+          styles.card,
+          {
+            backgroundColor: theme.colors.surface,
+            borderRadius: 20,
+            borderWidth: theme.scheme === 'dark' ? StyleSheet.hairlineWidth : 0,
+            borderColor: theme.colors.border,
+          },
+          theme.shadows.card,
+        ]}
+      >
+        <Image
+          source={{ uri: meal.strMealThumb }}
+          style={styles.image}
+          contentFit="cover"
+          transition={300}
+          placeholderContentFit="cover"
+        />
+
+        {/* Heart button floating top-right */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isFavourite ? 'Remove from favourites' : 'Add to favourites'}
+          onPress={onFavouritePress}
+          hitSlop={8}
+          style={[
+            styles.heartBtn,
+            {
+              backgroundColor: isFavourite
+                ? theme.colors.primary
+                : 'rgba(0,0,0,0.35)',
+            },
+          ]}
         >
-          {meal.strMeal}
-        </Text>
-      </View>
-    </Card>
+          <Text style={[styles.heartIcon, { color: '#FFFFFF' }]}>
+            {isFavourite ? '♥' : '♡'}
+          </Text>
+        </Pressable>
+
+        <View style={styles.body}>
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.name,
+              { fontFamily: theme.fonts.semibold, color: theme.colors.text },
+            ]}
+          >
+            {meal.strMeal}
+          </Text>
+        </View>
+      </AnimatedPressable>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-  },
-  image: {
-    width: '100%',
-    aspectRatio: 1,
-  },
-  badge: {
+  wrapper: { flex: 1 },
+  card: { overflow: 'hidden' },
+  image: { width: '100%', aspectRatio: 1 },
+  heartBtn: {
     position: 'absolute',
     top: 8,
     right: 8,
@@ -57,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  body: {
-    padding: 12,
-  },
+  heartIcon: { fontSize: 16, lineHeight: 18 },
+  body: { padding: 10 },
+  name: { fontSize: 15, lineHeight: 20 },
 });

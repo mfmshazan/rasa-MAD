@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 
-import { LoadingView } from '@/components';
+import { SplashLoader } from '@/components';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import { authService, mapUser } from '@/features/auth/authService';
@@ -46,7 +46,7 @@ export const RootNavigator = () => {
   };
 
   if (isBootstrapping) {
-    return <LoadingView message="Starting Rasa…" />;
+    return <SplashLoader />;
   }
 
   return (
