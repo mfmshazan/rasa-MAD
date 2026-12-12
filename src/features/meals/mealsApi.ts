@@ -46,6 +46,15 @@ export const mealsApi = createApi({
       transformResponse: (response: MealsResponse) =>
         response.meals && response.meals[0] ? mapMealDetail(response.meals[0]) : null,
     }),
+    searchMeals: builder.query<MealSummary[], string>({
+      query: (term) => `search.php?s=${encodeURIComponent(term)}`,
+      transformResponse: (response: MealsResponse) =>
+        (response.meals ?? []).map((meal) => ({
+          idMeal: meal.idMeal,
+          strMeal: meal.strMeal,
+          strMealThumb: meal.strMealThumb,
+        })),
+    }),
   }),
 });
 
@@ -53,4 +62,5 @@ export const {
   useGetCategoriesQuery,
   useGetMealsByCategoryQuery,
   useGetMealByIdQuery,
+  useSearchMealsQuery,
 } = mealsApi;
