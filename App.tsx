@@ -7,7 +7,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 
 import { persistor, store } from '@/app/store';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
-import { LoadingView } from '@/components';
+import { AppErrorBoundary, LoadingView } from '@/components';
 import { RootNavigator } from '@/navigation/RootNavigator';
 
 const ThemedStatusBar = () => {
@@ -22,9 +22,11 @@ export default function App() {
         <ThemeProvider>
           <SafeAreaProvider>
             <ThemedStatusBar />
-            <PersistGate loading={<LoadingView />} persistor={persistor}>
-              <RootNavigator />
-            </PersistGate>
+            <AppErrorBoundary>
+              <PersistGate loading={<LoadingView />} persistor={persistor}>
+                <RootNavigator />
+              </PersistGate>
+            </AppErrorBoundary>
           </SafeAreaProvider>
         </ThemeProvider>
       </Provider>

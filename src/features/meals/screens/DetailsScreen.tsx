@@ -1,7 +1,8 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 
-import { Button, EmptyView, ErrorView, Icon, LoadingView, Screen } from '@/components';
+import { EmptyView, ErrorView, FavouriteButton, Icon, LoadingView, Screen } from '@/components';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import type { HomeStackScreenProps } from '@/navigation/types';
@@ -51,7 +52,12 @@ export const DetailsScreen = ({ route }: HomeStackScreenProps<'Details'>) => {
   return (
     <Screen padded={false}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Image source={{ uri: meal.thumbnail }} style={styles.hero} />
+        <Image
+          source={{ uri: meal.thumbnail }}
+          style={styles.hero}
+          contentFit="cover"
+          transition={200}
+        />
 
         <View style={styles.section}>
           <Text style={[theme.typography.h1, { color: theme.colors.text }]}>{meal.name}</Text>
@@ -70,12 +76,7 @@ export const DetailsScreen = ({ route }: HomeStackScreenProps<'Details'>) => {
             </View>
           </View>
 
-          <Button
-            title={isFavourite ? 'Saved to favourites' : 'Add to favourites'}
-            icon={isFavourite ? 'heart' : 'plus'}
-            variant={isFavourite ? 'danger' : 'primary'}
-            onPress={onToggleFavourite}
-          />
+          <FavouriteButton isFavourite={isFavourite} onToggle={onToggleFavourite} />
         </View>
 
         {isFavourite ? (
