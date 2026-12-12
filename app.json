@@ -30,7 +30,8 @@
           "photosPermission": "Rasa needs access to your photos so you can attach a picture to a saved recipe.",
           "cameraPermission": "Rasa needs access to your camera so you can take a photo for a saved recipe."
         }
-      ]
+      ],
+      "expo-image"
     ]
   }
 }
