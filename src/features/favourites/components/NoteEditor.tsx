@@ -7,7 +7,8 @@ import { Button, Icon } from '@/components';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import { selectFavouriteById } from '../selectors';
-import { removePhoto, setNote, setPhoto } from '../favouritesSlice';
+import { removePhoto, setPhoto } from '../favouritesSlice';
+import { saveNote } from '../favouritesThunks';
 import { deletePhoto, persistPhoto } from '../imageStorage';
 
 interface NoteEditorProps {
@@ -34,7 +35,7 @@ export const NoteEditor = ({ mealId }: NoteEditorProps) => {
   const noteChanged = noteDraft.trim() !== (favourite.note ?? '');
 
   const handleSaveNote = () => {
-    dispatch(setNote({ id: mealId, note: noteDraft.trim() }));
+    dispatch(saveNote(mealId, noteDraft.trim()));
   };
 
   const permissionDeniedAlert = (kind: 'Camera' | 'Photo library') => {

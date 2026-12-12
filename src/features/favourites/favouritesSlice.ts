@@ -16,16 +16,27 @@ export interface FavouriteMeal {
 
 export interface FavouritesState {
   items: Record<string, FavouriteMeal>;
+  /** Status of the initial load from the cloud (local cache shows immediately regardless). */
+  status: 'idle' | 'loading' | 'error';
 }
 
 const initialState: FavouritesState = {
   items: {},
+  status: 'idle',
 };
 
 const favouritesSlice = createSlice({
   name: 'favourites',
   initialState,
   reducers: {
+    /** Replace the whole set — used when hydrating from the cloud (or clearing on logout). */
+    hydrate: (state, action: PayloadAction<Record<string, FavouriteMeal>>) => {
+      state.items = action.payload;
+      state.status = 'idle';
+    },
+    setStatus: (state, action: PayloadAction<FavouritesState['status']>) => {
+      state.status = action.payload;
+    },
     addFavourite: (
       state,
       action: PayloadAction<{ id: string; name: string; thumbnail: string }>,
@@ -71,6 +82,8 @@ const favouritesSlice = createSlice({
 });
 
 export const {
+  hydrate,
+  setStatus,
   addFavourite,
   removeFavourite,
   toggleFavourite,

@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import { authService, mapUser } from '@/features/auth/authService';
 import { clearCredentials, setCredentials } from '@/features/auth/authSlice';
+import { clearFavourites, loadFavourites } from '@/features/favourites/favouritesThunks';
 import { AuthStack } from './AuthStack';
 import { AppTabs } from './AppTabs';
 
@@ -22,8 +23,10 @@ export const RootNavigator = () => {
         dispatch(
           setCredentials({ token: session.access_token, user: mapUser(session.user) }),
         );
+        dispatch(loadFavourites());
       } else {
         dispatch(clearCredentials());
+        dispatch(clearFavourites());
       }
     });
     return () => data.subscription.unsubscribe();

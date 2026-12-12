@@ -6,7 +6,7 @@ import { EmptyView, ErrorView, FavouriteButton, Icon, LoadingView, Screen } from
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import type { HomeStackScreenProps } from '@/navigation/types';
-import { toggleFavourite } from '@/features/favourites/favouritesSlice';
+import { toggleFavourite } from '@/features/favourites/favouritesThunks';
 import { selectIsFavourite } from '@/features/favourites/selectors';
 import { NoteEditor } from '@/features/favourites/components/NoteEditor';
 import { useGetMealByIdQuery } from '../mealsApi';
