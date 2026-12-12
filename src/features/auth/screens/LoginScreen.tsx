@@ -9,39 +9,41 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 
-import { AgreementCheckbox, Button, Input, Screen, SocialRow } from '@/components';
-import { useTheme } from '@/theme/ThemeContext';
+import { RasaLogo } from '@/components';
+import { useAuthTheme } from '@/theme/authTheme';
 import { showComingSoon } from '@/utils/comingSoon';
 import type { AuthStackScreenProps } from '@/navigation/types';
+import {
+  AuthButton,
+  AuthDivider,
+  AuthInput,
+  AuthSocialButtons,
+} from '../components';
 import { authService } from '../authService';
 import { LoginForm, loginSchema } from '../validation';
 
 export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
-  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { colors, fonts, radii } = useAuthTheme();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
-  const [agreed, setAgreed] = React.useState(false);
-  const [agreeError, setAgreeError] = React.useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
+    mode: 'onChange',
     defaultValues: { email: '', password: '' },
   });
 
   const onSubmit = async (values: LoginForm) => {
-    if (!agreed) {
-      setAgreeError('Please accept the User Agreement to continue.');
-      return;
-    }
-    setAgreeError(null);
     setServerError(null);
     setSubmitting(true);
-    // On success, the auth listener in RootNavigator moves us into the app.
     const { error } = await authService.signIn(values.email, values.password);
     setSubmitting(false);
     if (error) {
@@ -54,100 +56,119 @@ export const LoginScreen = ({ navigation }: AuthStackScreenProps<'Login'>) => {
   };
 
   return (
-    <Screen padded={false}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <View style={[styles.container, { backgroundColor: colors.orange }]}>
+      <StatusBar style="light" />
+
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <RasaLogo variant="dark" size={72} />
+      </View>
+
+      <View
+        style={[
+          styles.sheet,
+          { backgroundColor: colors.sheetBg, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet },
+        ]}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <Text style={[styles.wordmark, { color: theme.colors.primary }]}>Rasa.</Text>
-            <Text style={[theme.typography.body, { color: theme.colors.textMuted }]}>
-              Welcome back — log in to your recipes.
-            </Text>
-          </View>
-
-          <Controller
-            control={control}
-            name="email"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Email Address"
-                placeholder="Enter your email address"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.email?.message}
-              />
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="password"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Password"
-                placeholder="Enter your password"
-                secureTextEntry
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={errors.password?.message}
-              />
-            )}
-          />
-
-          <Text
-            style={[styles.forgot, theme.typography.caption, { color: theme.colors.primary }]}
-            onPress={() => showComingSoon('Password reset')}
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            Forgot password?
-          </Text>
+            <Controller
+              control={control}
+              name="email"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <AuthInput
+                  label="Email Address"
+                  placeholder="Enter your email address"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={errors.email?.message}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <AuthInput
+                  label="Password"
+                  placeholder="Enter your password"
+                  secureTextEntry
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={errors.password?.message}
+                />
+              )}
+            />
 
-          <AgreementCheckbox checked={agreed} onChange={setAgreed} error={agreeError ?? undefined} />
-
-          {serverError ? (
-            <Text style={[theme.typography.caption, { color: theme.colors.danger }]}>
-              {serverError}
-            </Text>
-          ) : null}
-
-          <Button title="Sign in" onPress={handleSubmit(onSubmit)} loading={submitting} />
-
-          <SocialRow prompt="Sign in with" />
-
-          <View style={styles.footer}>
-            <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
-              Don&apos;t have an account?{' '}
-            </Text>
             <Text
-              style={[theme.typography.caption, styles.link, { color: theme.colors.primary }]}
-              onPress={() => navigation.navigate('Register')}
+              style={[styles.forgot, { color: colors.link, fontFamily: fonts.medium }]}
+              onPress={() => showComingSoon('Password reset')}
             >
-              Sign Up
+              Forgot password
             </Text>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
+
+            {serverError ? (
+              <Text style={[styles.serverError, { color: colors.danger, fontFamily: fonts.regular }]}>
+                {serverError}
+              </Text>
+            ) : null}
+
+            <AuthButton
+              title="Sign in"
+              onPress={handleSubmit(onSubmit)}
+              loading={submitting}
+              disabled={!isValid}
+            />
+
+            <AuthDivider label="Sign in with" />
+            <AuthSocialButtons />
+
+            <View style={styles.footer}>
+              <Text style={[styles.footerText, { color: colors.footerGrey, fontFamily: fonts.regular }]}>
+                Don&apos;t have an account?{' '}
+              </Text>
+              <Text
+                style={[styles.footerLink, { color: colors.link, fontFamily: fonts.semibold }]}
+                onPress={() => navigation.navigate('Register')}
+              >
+                Sign Up
+              </Text>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  container: { flex: 1 },
   flex: { flex: 1 },
-  content: {
-    padding: 24,
-    gap: 16,
-    flexGrow: 1,
-    justifyContent: 'center',
+  header: { height: '28%', alignItems: 'center', justifyContent: 'center' },
+  sheet: {
+    flex: 1,
+    marginTop: -24,
+    shadowColor: '#000000',
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 12,
   },
-  header: { gap: 6, marginBottom: 12, alignItems: 'center' },
-  wordmark: { fontSize: 40, fontWeight: '800' },
-  forgot: { textAlign: 'right', fontWeight: '600', marginTop: -6 },
-  footer: { flexDirection: 'row', justifyContent: 'center' },
-  link: { fontWeight: '700' },
+  content: { padding: 20, paddingTop: 28, gap: 16, flexGrow: 1 },
+  forgot: { textAlign: 'right', marginTop: -4, fontSize: 14 },
+  serverError: { fontSize: 13 },
+  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 'auto', paddingTop: 12 },
+  footerText: { fontSize: 14 },
+  footerLink: { fontSize: 14 },
 });

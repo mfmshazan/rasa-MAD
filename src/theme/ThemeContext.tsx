@@ -15,12 +15,20 @@ type ThemePreference = ColorScheme | 'system';
 
 const STORAGE_KEY = '@rasa/theme-preference';
 
+export type ThemeMode = ThemePreference;
+
 interface ThemeContextValue {
   theme: Theme;
+  /** Current mode: "system" | "light" | "dark". */
+  mode: ThemeMode;
+  /** Alias of mode (kept for existing callers). */
   preference: ThemePreference;
   isDark: boolean;
-  /** Toggle between light and dark (used by the bonus dark-mode switch). */
+  /** Toggle between light and dark. */
   toggleTheme: () => void;
+  /** Set the mode explicitly (persisted to AsyncStorage). */
+  setMode: (mode: ThemeMode) => void;
+  /** Alias of setMode (kept for existing callers). */
   setPreference: (preference: ThemePreference) => void;
 }
 
@@ -28,7 +36,8 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const systemScheme = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  // Default to light; the user can switch to Dark or System in Settings (logged-in app only).
+  const [preference, setPreferenceState] = useState<ThemePreference>('light');
 
   // Restore the saved preference so dark mode survives a restart (bonus requirement).
   useEffect(() => {
@@ -54,9 +63,11 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme: buildTheme(scheme),
+      mode: preference,
       preference,
       isDark: scheme === 'dark',
       toggleTheme,
+      setMode: setPreference,
       setPreference,
     }),
     [scheme, preference, toggleTheme, setPreference],
