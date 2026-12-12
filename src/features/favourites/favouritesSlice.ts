@@ -9,8 +9,10 @@ export interface FavouriteMeal {
   name: string;
   thumbnail: string;
   note?: string;
-  /** Local file URI of the attached photo, copied into app storage so it survives restarts. */
+  /** Displayable photo URL: a local file URI on this device, or a signed cloud URL on others. */
   photoUri?: string;
+  /** Object path in the Supabase recipe-photos bucket (for management/deletion). */
+  photoPath?: string;
   addedAt: number;
 }
 
@@ -66,16 +68,23 @@ const favouritesSlice = createSlice({
         item.note = action.payload.note;
       }
     },
-    setPhoto: (state, action: PayloadAction<{ id: string; photoUri: string }>) => {
+    setPhoto: (
+      state,
+      action: PayloadAction<{ id: string; photoUri: string; photoPath?: string }>,
+    ) => {
       const item = state.items[action.payload.id];
       if (item) {
         item.photoUri = action.payload.photoUri;
+        if (action.payload.photoPath !== undefined) {
+          item.photoPath = action.payload.photoPath;
+        }
       }
     },
     removePhoto: (state, action: PayloadAction<string>) => {
       const item = state.items[action.payload];
       if (item) {
         delete item.photoUri;
+        delete item.photoPath;
       }
     },
   },

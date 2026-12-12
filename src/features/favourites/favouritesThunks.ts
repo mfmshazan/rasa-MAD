@@ -4,10 +4,14 @@ import {
   addFavourite,
   hydrate,
   removeFavourite,
+  removePhoto as removePhotoLocal,
   setNote,
+  setPhoto,
   setStatus,
   type FavouriteMeal,
 } from './favouritesSlice';
+import { deletePhoto } from './imageStorage';
+import { getSignedPhotoUrl, removeCloudPhoto, uploadPhoto } from './photoStorage';
 
 interface FavouriteRow {
   meal_id: string;
@@ -23,7 +27,7 @@ const rowToFavourite = (row: FavouriteRow): FavouriteMeal => ({
   name: row.name,
   thumbnail: row.thumbnail ?? '',
   note: row.note ?? undefined,
-  // photo_path (cloud photo) is wired up in the storage step; local photoUri stays device-only.
+  photoPath: row.photo_path ?? undefined,
   addedAt: Date.parse(row.created_at) || Date.now(),
 });
 
@@ -40,9 +44,20 @@ export const loadFavourites = () => async (dispatch: AppDispatch) => {
     return;
   }
 
+  // Resolve a displayable signed URL for any cloud photos.
+  const favourites = await Promise.all(
+    (data as FavouriteRow[]).map(async (row) => {
+      const favourite = rowToFavourite(row);
+      if (row.photo_path) {
+        favourite.photoUri = await getSignedPhotoUrl(row.photo_path);
+      }
+      return favourite;
+    }),
+  );
+
   const items: Record<string, FavouriteMeal> = {};
-  (data as FavouriteRow[]).forEach((row) => {
-    items[row.meal_id] = rowToFavourite(row);
+  favourites.forEach((favourite) => {
+    items[favourite.id] = favourite;
   });
   dispatch(hydrate(items));
 };
@@ -80,4 +95,39 @@ export const saveNote =
   (id: string, note: string) => async (dispatch: AppDispatch) => {
     dispatch(setNote({ id, note }));
     await supabase.from('favourites').update({ note }).eq('meal_id', id);
+  };
+
+/**
+ * Attach a photo: show the local copy immediately, upload it to Supabase Storage, then
+ * record the object path on the favourite row. Local copy is kept for offline display.
+ */
+export const savePhoto =
+  (id: string, localUri: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    // Clean up the previous local copy (if any) before showing the new one.
+    deletePhoto(getState().favourites.items[id]?.photoUri);
+    dispatch(setPhoto({ id, photoUri: localUri }));
+    const userId = getState().auth.user?.id;
+    if (!userId) {
+      return;
+    }
+    try {
+      const path = await uploadPhoto(localUri, userId, id);
+      await supabase.from('favourites').update({ photo_path: path }).eq('meal_id', id);
+      dispatch(setPhoto({ id, photoUri: localUri, photoPath: path }));
+    } catch {
+      // Upload failed (e.g. offline) — keep the local photo; it will need a re-save to sync.
+    }
+  };
+
+/** Remove a favourite's photo from the device, cloud storage and the database row. */
+export const removePhoto =
+  (id: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
+    const item = getState().favourites.items[id];
+    deletePhoto(item?.photoUri);
+    dispatch(removePhotoLocal(id));
+    if (item?.photoPath) {
+      await removeCloudPhoto(item.photoPath);
+    }
+    await supabase.from('favourites').update({ photo_path: null }).eq('meal_id', id);
   };

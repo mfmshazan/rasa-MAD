@@ -7,9 +7,8 @@ import { Button, Icon } from '@/components';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import { selectFavouriteById } from '../selectors';
-import { removePhoto, setPhoto } from '../favouritesSlice';
-import { saveNote } from '../favouritesThunks';
-import { deletePhoto, persistPhoto } from '../imageStorage';
+import { removePhoto, savePhoto, saveNote } from '../favouritesThunks';
+import { persistPhoto } from '../imageStorage';
 
 interface NoteEditorProps {
   mealId: string;
@@ -54,10 +53,9 @@ export const NoteEditor = ({ mealId }: NoteEditorProps) => {
       return;
     }
     try {
-      // Remove any previous photo file before saving the new one.
-      deletePhoto(favourite.photoUri);
+      // Copy into app storage for an instant, offline-safe preview, then sync to the cloud.
       const storedUri = await persistPhoto(result.assets[0].uri, mealId);
-      dispatch(setPhoto({ id: mealId, photoUri: storedUri }));
+      dispatch(savePhoto(mealId, storedUri));
     } catch {
       Alert.alert('Could not save photo', 'Something went wrong while saving the image.');
     }
@@ -87,7 +85,6 @@ export const NoteEditor = ({ mealId }: NoteEditorProps) => {
   };
 
   const handleRemovePhoto = () => {
-    deletePhoto(favourite.photoUri);
     dispatch(removePhoto(mealId));
   };
 

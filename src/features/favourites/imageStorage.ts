@@ -20,9 +20,9 @@ export const persistPhoto = async (sourceUri: string, mealId: string): Promise<s
   return destination.uri;
 };
 
-/** Removes a previously persisted photo file. Safe to call if the file is already gone. */
+/** Removes a previously persisted local photo file. Ignores cloud (http) URLs and missing files. */
 export const deletePhoto = (uri?: string): void => {
-  if (!uri) {
+  if (!uri || !uri.startsWith('file:')) {
     return;
   }
   try {
