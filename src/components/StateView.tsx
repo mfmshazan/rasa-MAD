@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
@@ -12,7 +12,7 @@ import type { FeatherName } from './Icon';
 const ShimmerCtx = createContext(new Animated.Value(0));
 
 const ShimmerProvider = ({ children }: { children: React.ReactNode }) => {
-  const anim = useRef(new Animated.Value(0)).current;
+  const anim = useMemo(() => new Animated.Value(0), []);
   useEffect(() => {
     Animated.loop(
       Animated.sequence([

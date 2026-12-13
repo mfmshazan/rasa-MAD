@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
   Pressable,
@@ -38,7 +38,7 @@ const GAP = 12;
 // ---------------------------------------------------------------------------
 const SkeletonCard = () => {
   const { theme } = useTheme();
-  const opacity = useRef(new Animated.Value(0.4)).current;
+  const opacity = useMemo(() => new Animated.Value(0.4), []);
 
   useEffect(() => {
     Animated.loop(

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
@@ -12,7 +12,7 @@ import { RasaLogo } from './RasaLogo';
  * when the native splash dismisses and this component appears.
  */
 export const SplashLoader = () => {
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useMemo(() => new Animated.Value(1), []);
 
   useEffect(() => {
     Animated.loop(

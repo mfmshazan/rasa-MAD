@@ -255,7 +255,7 @@ const NotesTab = ({
             { fontFamily: theme.fonts.regular, color: theme.colors.textMuted },
           ]}
         >
-          Tap "Save Recipe" to attach personal notes and photos to this dish.
+          {'Tap "Save Recipe" to attach personal notes and photos to this dish.'}
         </Text>
         <Pressable
           onPress={onSave}
@@ -450,7 +450,7 @@ export const DetailsScreen = ({ route, navigation }: HomeStackScreenProps<'Detai
   const toggleCheck = (i: number) => {
     setCheckedSet((prev) => {
       const next = new Set(prev);
-      next.has(i) ? next.delete(i) : next.add(i);
+      if (next.has(i)) { next.delete(i); } else { next.add(i); }
       return next;
     });
   };
@@ -458,6 +458,7 @@ export const DetailsScreen = ({ route, navigation }: HomeStackScreenProps<'Detai
   // ── actions ─────────────────────────────────────────────────────────────
   const onToggleFavourite = () => {
     if (!meal) return;
+    // eslint-disable-next-line react-hooks/immutability
     heartScale.value = withSequence(
       withSpring(1.3, { damping: 10, stiffness: 300 }),
       withSpring(1, { damping: 15, stiffness: 300 }),

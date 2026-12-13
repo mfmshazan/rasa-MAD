@@ -1,12 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { Pressable } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeContext';
 import type { MealSummary } from '../types';
@@ -29,9 +28,11 @@ export const MealCard = ({ meal, isFavourite, onPress, onFavouritePress }: MealC
   }), [scale]);
 
   const handlePressIn = () => {
+    // eslint-disable-next-line react-hooks/immutability
     scale.value = withSpring(0.97, { damping: 15, stiffness: 300 });
   };
   const handlePressOut = () => {
+    // eslint-disable-next-line react-hooks/immutability
     scale.value = withSpring(1, { damping: 15, stiffness: 300 });
   };
 

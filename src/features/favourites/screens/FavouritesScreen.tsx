@@ -154,7 +154,7 @@ const Snackbar = ({
         ]}
         numberOfLines={1}
       >
-        Removed "{name}"
+        {`Removed “${name}”`}
       </Text>
       <Pressable
         onPress={onUndo}
