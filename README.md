@@ -13,11 +13,17 @@ photo** (camera or gallery) to any favourite.
 
 ## Screenshots
 
-| Login | Home | Details | Favourites | Twist (note + photo) |
-|-------|------|---------|-----------|----------------------|
-| _add screenshot_ | _add screenshot_ | _add screenshot_ | _add screenshot_ | _add screenshot_ |
+| Get Started | Sign In | Sign Up |
+|:-----------:|:-------:|:-------:|
+| <img src="assets/images/getStarted.jpeg" width="220" /> | <img src="assets/images/signin.jpeg" width="220" /> | <img src="assets/images/signup.jpeg" width="220" /> |
 
-> Replace the placeholders above with real screenshots before submitting.
+| Recipe Details | Twist — Notes & Photo |
+|:--------------:|:---------------------:|
+| <img src="assets/images/details.jpeg" width="220" /> | <img src="assets/images/myNotes.jpeg" width="220" /> |
+
+| Light theme | Dark theme (bonus) |
+|:-----------:|:------------------:|
+| <img src="assets/images/lightTheme.jpeg" width="220" /> | <img src="assets/images/darktheme.jpeg" width="220" /> |
 
 ---
 
