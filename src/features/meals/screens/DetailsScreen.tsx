@@ -39,6 +39,7 @@ import {
 } from '@/features/favourites/favouritesThunks';
 import { selectFavouriteById, selectIsFavourite } from '@/features/favourites/selectors';
 import { persistPhoto } from '@/features/favourites/imageStorage';
+import { clearPendingNotePhoto, setPendingNotePhoto } from '@/features/favourites/pendingPhoto';
 import { useGetMealByIdQuery } from '../mealsApi';
 import type { MealDetail } from '../types';
 
@@ -300,6 +301,8 @@ const NotesTab = ({
   };
 
   const applyPickedPhoto = async (result: ImagePicker.ImagePickerResult) => {
+    // Pick completed in this session, so the recovery marker is no longer needed.
+    clearPendingNotePhoto();
     if (result.canceled || !result.assets?.[0]) return;
     try {
       const storedUri = await persistPhoto(result.assets[0].uri, mealId);
@@ -312,12 +315,15 @@ const NotesTab = ({
   const takePhoto = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) { permissionDeniedAlert('Camera'); return; }
+    // Remember the target in case Android destroys the app while the camera is open.
+    await setPendingNotePhoto(mealId);
     await applyPickedPhoto(await ImagePicker.launchCameraAsync({ quality: 0.6 }));
   };
 
   const pickGallery = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) { permissionDeniedAlert('Photo library'); return; }
+    await setPendingNotePhoto(mealId);
     await applyPickedPhoto(
       await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 }),
     );

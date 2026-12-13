@@ -6,7 +6,11 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import { authService, mapUser } from '@/features/auth/authService';
 import { clearCredentials, setCredentials } from '@/features/auth/authSlice';
-import { clearFavourites, loadFavourites } from '@/features/favourites/favouritesThunks';
+import {
+  clearFavourites,
+  loadFavourites,
+  recoverPendingPhoto,
+} from '@/features/favourites/favouritesThunks';
 import { AuthStack } from './AuthStack';
 import { AppTabs } from './AppTabs';
 
@@ -23,7 +27,12 @@ export const RootNavigator = () => {
         dispatch(
           setCredentials({ token: session.access_token, user: mapUser(session.user) }),
         );
-        dispatch(loadFavourites());
+        // Load favourites, then recover any note photo whose pick was interrupted by Android
+        // destroying the app (recovery needs the favourite present, so it runs afterwards).
+        void (async () => {
+          await dispatch(loadFavourites());
+          await dispatch(recoverPendingPhoto());
+        })();
       } else {
         dispatch(clearCredentials());
         dispatch(clearFavourites());

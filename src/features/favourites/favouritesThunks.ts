@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+
 import { supabase } from '@/lib/supabase';
 import type { AppDispatch, RootState } from '@/app/store';
 import {
@@ -10,7 +13,8 @@ import {
   setStatus,
   type FavouriteMeal,
 } from './favouritesSlice';
-import { deletePhoto } from './imageStorage';
+import { deletePhoto, persistPhoto } from './imageStorage';
+import { consumePendingNotePhoto } from './pendingPhoto';
 import { getSignedPhotoUrl, removeCloudPhoto, uploadPhoto } from './photoStorage';
 
 interface FavouriteRow {
@@ -32,35 +36,45 @@ const rowToFavourite = (row: FavouriteRow): FavouriteMeal => ({
 });
 
 /** Load the signed-in user's favourites from Supabase into the local cache. */
-export const loadFavourites = () => async (dispatch: AppDispatch) => {
-  dispatch(setStatus('loading'));
-  const { data, error } = await supabase
-    .from('favourites')
-    .select('meal_id, name, thumbnail, note, photo_path, created_at');
+export const loadFavourites =
+  () => async (dispatch: AppDispatch, getState: () => RootState) => {
+    dispatch(setStatus('loading'));
+    const { data, error } = await supabase
+      .from('favourites')
+      .select('meal_id, name, thumbnail, note, photo_path, created_at');
 
-  if (error) {
-    // Keep whatever is cached locally (offline-friendly) and surface the error state.
-    dispatch(setStatus('error'));
-    return;
-  }
+    if (error) {
+      // Keep whatever is cached locally (offline-friendly) and surface the error state.
+      dispatch(setStatus('error'));
+      return;
+    }
 
-  // Resolve a displayable signed URL for any cloud photos.
-  const favourites = await Promise.all(
-    (data as FavouriteRow[]).map(async (row) => {
-      const favourite = rowToFavourite(row);
-      if (row.photo_path) {
-        favourite.photoUri = await getSignedPhotoUrl(row.photo_path);
-      }
-      return favourite;
-    }),
-  );
+    const cached = getState().favourites.items;
 
-  const items: Record<string, FavouriteMeal> = {};
-  favourites.forEach((favourite) => {
-    items[favourite.id] = favourite;
-  });
-  dispatch(hydrate(items));
-};
+    // Resolve a displayable signed URL for any cloud photos.
+    const favourites = await Promise.all(
+      (data as FavouriteRow[]).map(async (row) => {
+        const favourite = rowToFavourite(row);
+        if (row.photo_path) {
+          favourite.photoUri = await getSignedPhotoUrl(row.photo_path);
+        } else {
+          // Cloud has no photo yet — keep a locally added one that hasn't synced (e.g. the
+          // upload was interrupted by an app reload) so it isn't wiped on the next load.
+          const localUri = cached[favourite.id]?.photoUri;
+          if (localUri?.startsWith('file:')) {
+            favourite.photoUri = localUri;
+          }
+        }
+        return favourite;
+      }),
+    );
+
+    const items: Record<string, FavouriteMeal> = {};
+    favourites.forEach((favourite) => {
+      items[favourite.id] = favourite;
+    });
+    dispatch(hydrate(items));
+  };
 
 /** Clear local favourites (e.g. on sign-out). */
 export const clearFavourites = () => (dispatch: AppDispatch) => {
@@ -137,4 +151,47 @@ export const removePhoto =
       await removeCloudPhoto(item.photoPath);
     }
     await supabase.from('favourites').update({ photo_path: null }).eq('meal_id', id);
+  };
+
+/**
+ * Recover a note photo whose pick was interrupted by Android destroying the app (see
+ * `pendingPhoto.ts`). On launch we ask the picker for any result that completed while the app
+ * was gone and, if we stored which favourite it was for, persist + upload it as usual. No-op
+ * on iOS and whenever there's nothing pending. Best-effort: any failure is swallowed.
+ */
+export const recoverPendingPhoto =
+  () => async (dispatch: AppDispatch, getState: () => RootState) => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+
+    let pending: Awaited<ReturnType<typeof ImagePicker.getPendingResultAsync>>;
+    try {
+      pending = await ImagePicker.getPendingResultAsync();
+    } catch {
+      return;
+    }
+
+    // Always clear the marker so a recovery is attempted at most once.
+    const mealId = await consumePendingNotePhoto();
+    if (!mealId || !pending || !('assets' in pending) || pending.canceled) {
+      return;
+    }
+    const asset = pending.assets?.[0];
+    if (!asset) {
+      return;
+    }
+
+    try {
+      const storedUri = await persistPhoto(asset.uri, mealId);
+      dispatch(setPhoto({ id: mealId, photoUri: storedUri }));
+      const userId = getState().auth.user?.id;
+      if (userId) {
+        const path = await uploadPhoto(storedUri, userId, mealId);
+        await supabase.from('favourites').update({ photo_path: path }).eq('meal_id', mealId);
+        dispatch(setPhoto({ id: mealId, photoUri: storedUri, photoPath: path }));
+      }
+    } catch {
+      // Best-effort recovery — keep whatever we managed to apply locally.
+    }
   };
