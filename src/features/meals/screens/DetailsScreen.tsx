@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -235,7 +235,18 @@ const NotesTab = ({
   const { theme } = useTheme();
   const dispatch = useAppDispatch();
   const favourite = useAppSelector(selectFavouriteById(mealId));
-  const [noteDraft, setNoteDraft] = useState(favourite?.note ?? '');
+  const storedNote = favourite?.note ?? '';
+  const [noteDraft, setNoteDraft] = useState(storedNote);
+
+  // If the stored note changes while this tab stays open (e.g. a cloud sync completes)
+  // and the user hasn't typed unsaved edits, pull the latest value into the field.
+  const seededNote = useRef(storedNote);
+  useEffect(() => {
+    if (storedNote !== seededNote.current && noteDraft === seededNote.current) {
+      setNoteDraft(storedNote);
+    }
+    seededNote.current = storedNote;
+  }, [storedNote, noteDraft]);
 
   if (!isFavourite) {
     return (

@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
-import type { AppTabScreenProps } from '@/navigation/types';
+import type { FavouritesStackScreenProps } from '@/navigation/types';
 import {
   addFavourite,
   removeFavourite,
@@ -18,6 +18,8 @@ import {
   type FavouriteMeal,
 } from '@/features/favourites/favouritesSlice';
 import { supabase } from '@/lib/supabase';
+import { deletePhoto } from '../imageStorage';
+import { removeCloudPhoto } from '../photoStorage';
 import { selectFavouritesList } from '../selectors';
 
 // ─── Swipeable row ────────────────────────────────────────────────────────────
@@ -44,7 +46,7 @@ const FavRow = ({ item, onPress, onDelete }: FavRowProps) => {
       ]}
     >
       <Image
-        source={{ uri: item.photoUri ?? item.thumbnail }}
+        source={{ uri: item.thumbnail }}
         style={[styles.thumb, { borderRadius: 16 }]}
         contentFit="cover"
         transition={150}
@@ -177,7 +179,7 @@ const Snackbar = ({
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 
-export const FavouritesScreen = ({ navigation }: AppTabScreenProps<'Favourites'>) => {
+export const FavouritesScreen = ({ navigation }: FavouritesStackScreenProps<'FavouritesList'>) => {
   const { theme } = useTheme();
   const dispatch = useAppDispatch();
   const favourites = useAppSelector(selectFavouritesList);
@@ -187,16 +189,27 @@ export const FavouritesScreen = ({ navigation }: AppTabScreenProps<'Favourites'>
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openDetails = (mealId: string) => {
-    navigation.navigate('HomeTab', { screen: 'Details', params: { mealId } });
+    // Push Details within the Favourites tab's own stack so Back returns here.
+    navigation.navigate('Details', { mealId });
+  };
+
+  // Permanently remove a favourite: the DB row plus its attached photo (local file +
+  // cloud object). Only runs once the Undo window has passed, so nothing is lost on undo.
+  const commitDelete = async (item: FavouriteMeal) => {
+    await supabase.from('favourites').delete().eq('meal_id', item.id);
+    deletePhoto(item.photoUri);
+    if (item.photoPath) {
+      await removeCloudPhoto(item.photoPath);
+    }
   };
 
   const handleDelete = (item: FavouriteMeal) => {
     // Cancel any in-progress pending delete first
     if (undoTimerRef.current) {
       clearTimeout(undoTimerRef.current);
-      // The previous pending item's cloud delete was cancelled — fire it now
+      // The previous pending item's delete was cancelled — commit it now
       if (undoItem) {
-        supabase.from('favourites').delete().eq('meal_id', undoItem.id);
+        commitDelete(undoItem);
       }
     }
 
@@ -205,8 +218,8 @@ export const FavouritesScreen = ({ navigation }: AppTabScreenProps<'Favourites'>
     setUndoItem(item);
 
     // Delay the cloud delete so Undo can intercept it
-    undoTimerRef.current = setTimeout(async () => {
-      await supabase.from('favourites').delete().eq('meal_id', item.id);
+    undoTimerRef.current = setTimeout(() => {
+      commitDelete(item);
       setUndoItem(null);
     }, 4000);
   };

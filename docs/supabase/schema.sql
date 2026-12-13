@@ -87,3 +87,32 @@ drop policy if exists "recipe photos are owner-only (delete)" on storage.objects
 create policy "recipe photos are owner-only (delete)"
   on storage.objects for delete
   using (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------------
+-- 4. Storage bucket for profile photos (public).
+--    Public read (so avatars show without signed URLs); each user may only
+--    write to their own folder: "<user_id>/avatar.jpg".
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do nothing;
+
+drop policy if exists "avatars are public (select)" on storage.objects;
+create policy "avatars are public (select)"
+  on storage.objects for select
+  using (bucket_id = 'avatars');
+
+drop policy if exists "avatars are owner-writable (insert)" on storage.objects;
+create policy "avatars are owner-writable (insert)"
+  on storage.objects for insert
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "avatars are owner-writable (update)" on storage.objects;
+create policy "avatars are owner-writable (update)"
+  on storage.objects for update
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "avatars are owner-writable (delete)" on storage.objects;
+create policy "avatars are owner-writable (delete)"
+  on storage.objects for delete
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

@@ -74,10 +74,17 @@ export const toggleFavourite =
     const exists = Boolean(getState().favourites.items[meal.id]);
 
     if (exists) {
+      const previous = getState().favourites.items[meal.id];
       dispatch(removeFavourite(meal.id));
       const { error } = await supabase.from('favourites').delete().eq('meal_id', meal.id);
       if (error) {
         dispatch(addFavourite(meal)); // rollback
+      } else {
+        // Delete succeeded — clean up the attached photo so no file/object is orphaned.
+        deletePhoto(previous?.photoUri);
+        if (previous?.photoPath) {
+          await removeCloudPhoto(previous.photoPath);
+        }
       }
     } else {
       dispatch(addFavourite(meal));

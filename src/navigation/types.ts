@@ -15,10 +15,19 @@ export type HomeStackParamList = {
   Details: { mealId: string };
 };
 
+/**
+ * Favourites -> Details stack. The Favourites tab has its own stack so opening a recipe
+ * from it (and pressing back) stays within the Favourites tab instead of jumping to Home.
+ */
+export type FavouritesStackParamList = {
+  FavouritesList: undefined;
+  Details: { mealId: string };
+};
+
 /** Bottom tabs shown once authenticated. */
 export type AppTabParamList = {
   HomeTab: NavigatorScreenParams<HomeStackParamList>;
-  Favourites: undefined;
+  Favourites: NavigatorScreenParams<FavouritesStackParamList>;
   Settings: undefined;
 };
 
@@ -32,6 +41,12 @@ export type AppTabScreenProps<T extends keyof AppTabParamList> = CompositeScreen
   BottomTabScreenProps<AppTabParamList, T>,
   HomeStackScreenProps<keyof HomeStackParamList>
 >;
+
+export type FavouritesStackScreenProps<T extends keyof FavouritesStackParamList> =
+  CompositeScreenProps<
+    NativeStackScreenProps<FavouritesStackParamList, T>,
+    BottomTabScreenProps<AppTabParamList>
+  >;
 
 /** Enables typed useNavigation() without passing generics everywhere. */
 declare global {

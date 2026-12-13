@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
+import { Image } from 'expo-image';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 
@@ -15,7 +16,7 @@ import { SearchBar } from '@/components/ui/SearchBar';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useTheme } from '@/theme/ThemeContext';
-import { toggleFavourite } from '@/features/favourites/favouritesSlice';
+import { toggleFavourite } from '@/features/favourites/favouritesThunks';
 import type { HomeStackScreenProps, AppTabParamList } from '@/navigation/types';
 import { CategoryChips } from '../components/CategoryChips';
 import { MealCard } from '../components/MealCard';
@@ -207,9 +208,13 @@ export const HomeScreen = ({ navigation }: HomeStackScreenProps<'Home'>) => {
             { backgroundColor: theme.colors.primary },
           ]}
         >
-          <Text style={[styles.avatarText, { fontFamily: theme.fonts.bold }]}>
-            {avatarInitial}
-          </Text>
+          {user?.avatarUrl ? (
+            <Image source={{ uri: user.avatarUrl }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <Text style={[styles.avatarText, { fontFamily: theme.fonts.bold }]}>
+              {avatarInitial}
+            </Text>
+          )}
         </Pressable>
       </View>
 
@@ -287,8 +292,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
+    overflow: 'hidden',
   },
   avatarText: { fontSize: 16, color: '#FFFFFF' },
+  avatarImage: { width: 40, height: 40, borderRadius: 20 },
 
   // Search
   searchRow: {

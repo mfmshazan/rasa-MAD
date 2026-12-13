@@ -4,9 +4,9 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
 
 import { useTheme } from '@/theme/ThemeContext';
-import { FavouritesScreen } from '@/features/favourites/screens/FavouritesScreen';
 import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { HomeStack } from './HomeStack';
+import { FavouritesStack } from './FavouritesStack';
 import type { AppTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
@@ -70,7 +70,7 @@ export const AppTabs = () => {
       })}
     >
       <Tab.Screen name="HomeTab" component={HomeStack} options={{ title: 'Home' }} />
-      <Tab.Screen name="Favourites" component={FavouritesScreen} />
+      <Tab.Screen name="Favourites" component={FavouritesStack} options={{ title: 'Favourites' }} />
       <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Profile' }} />
     </Tab.Navigator>
   );

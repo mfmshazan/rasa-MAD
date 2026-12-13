@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +19,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import type { ThemeMode } from '@/theme/ThemeContext';
 import { authService } from '@/features/auth/authService';
+import { removeAvatar, uploadAvatar } from '@/features/auth/avatarStorage';
 import { updateUser } from '@/features/auth/authSlice';
 import { showComingSoon } from '@/utils/comingSoon';
 
@@ -236,6 +249,7 @@ export const SettingsScreen = () => {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [savingName, setSavingName] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const handleEditName = () => {
     setNameDraft(user?.firstName ?? '');
@@ -257,6 +271,74 @@ export const SettingsScreen = () => {
   };
 
   const handleCancelEdit = () => setEditingName(false);
+
+  // ── Profile photo ─────────────────────────────────────────────────────────
+  const pickAvatar = async (source: 'camera' | 'gallery') => {
+    if (!user) return;
+    const perm =
+      source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        `${source === 'camera' ? 'Camera' : 'Photo library'} access needed`,
+        'Rasa needs permission to set your profile photo. You can enable it in Settings.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Open settings', onPress: () => Linking.openSettings() },
+        ],
+      );
+      return;
+    }
+
+    const result =
+      source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ quality: 0.6, allowsEditing: true, aspect: [1, 1] })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            quality: 0.6,
+            allowsEditing: true,
+            aspect: [1, 1],
+          });
+    if (result.canceled || !result.assets?.[0]) return;
+
+    setUploadingAvatar(true);
+    try {
+      const url = await uploadAvatar(result.assets[0].uri, user.id);
+      await authService.updateAvatar(url);
+      dispatch(updateUser({ avatarUrl: url }));
+    } catch {
+      Alert.alert('Upload failed', 'Could not update your profile photo. Please try again.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!user) return;
+    setUploadingAvatar(true);
+    try {
+      await removeAvatar(user.id);
+      await authService.updateAvatar(null);
+      dispatch(updateUser({ avatarUrl: undefined }));
+    } catch {
+      Alert.alert('Could not remove', 'Something went wrong removing your profile photo.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const chooseAvatar = () => {
+    if (uploadingAvatar) return;
+    Alert.alert('Profile photo', undefined, [
+      { text: 'Take photo', onPress: () => pickAvatar('camera') },
+      { text: 'Choose from gallery', onPress: () => pickAvatar('gallery') },
+      ...(user?.avatarUrl
+        ? [{ text: 'Remove photo', style: 'destructive' as const, onPress: handleRemoveAvatar }]
+        : []),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -307,21 +389,31 @@ export const SettingsScreen = () => {
           theme.shadows.card,
         ]}
       >
-        <View
-          style={[
-            styles.avatar,
-            { backgroundColor: theme.colors.primary },
-          ]}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change profile photo"
+          onPress={chooseAvatar}
+          style={[styles.avatar, { backgroundColor: theme.colors.primary }]}
         >
-          <Text
-            style={[
-              styles.avatarText,
-              { fontFamily: theme.fonts.extrabold },
-            ]}
-          >
-            {initials}
-          </Text>
-        </View>
+          {user?.avatarUrl ? (
+            <Image source={{ uri: user.avatarUrl }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <Text style={[styles.avatarText, { fontFamily: theme.fonts.extrabold }]}>
+              {initials}
+            </Text>
+          )}
+
+          {/* Camera badge hint */}
+          <View style={[styles.avatarBadge, { backgroundColor: theme.colors.surface, borderColor: theme.colors.background }]}>
+            <Feather name="camera" size={13} color={theme.colors.text} />
+          </View>
+
+          {uploadingAvatar ? (
+            <View style={styles.avatarLoading}>
+              <ActivityIndicator color="#FFFFFF" />
+            </View>
+          ) : null}
+        </Pressable>
         <View style={styles.profileText}>
           {editingName ? (
             <View style={styles.nameEditRow}>
@@ -475,6 +567,33 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   avatarText: { fontSize: 28, color: '#FFFFFF' },
+  avatarImage: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+  },
+  avatarBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarLoading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 36,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   profileText: { flex: 1, gap: 4 },
   profileName: { fontSize: 20, lineHeight: 26 },
   profileEmail: { fontSize: 14 },

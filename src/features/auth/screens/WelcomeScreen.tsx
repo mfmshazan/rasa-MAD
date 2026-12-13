@@ -33,11 +33,6 @@ export const WelcomeScreen = ({ navigation }: AuthStackScreenProps<'Welcome'>) =
           style={styles.bottomFade}
           pointerEvents="none"
         />
-        <View style={[styles.titleWrap, { paddingTop: insets.top + 24 }]}>
-          <Text style={[styles.tagline, { fontFamily: fonts.regular }]}>
-            Discover recipes you&apos;ll love — and keep them close.
-          </Text>
-        </View>
       </View>
 
       {/* Themed bottom section. */}
@@ -80,8 +75,6 @@ const styles = StyleSheet.create({
   heroImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   topScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: '45%' },
   bottomFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '35%' },
-  titleWrap: { alignItems: 'center', paddingHorizontal: 24 },
-  tagline: { fontSize: 14, lineHeight: 20, color: '#F3F4F6', textAlign: 'center', maxWidth: 300 },
   bottom: { flex: 1, paddingHorizontal: 24, paddingTop: 24, gap: 24, alignItems: 'stretch' },
   cta: {
     alignSelf: 'center',

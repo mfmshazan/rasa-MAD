@@ -45,4 +45,10 @@ export const authService = {
     supabase.auth.updateUser({
       data: { first_name: firstName, full_name: firstName },
     }),
+
+  /** Save (or clear, with null) the profile photo URL on the user's metadata. */
+  updateAvatar: (avatarUrl: string | null) =>
+    supabase.auth.updateUser({
+      data: { avatar_url: avatarUrl },
+    }),
 };
