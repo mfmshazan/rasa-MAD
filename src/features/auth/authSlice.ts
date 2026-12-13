@@ -40,9 +40,14 @@ const authSlice = createSlice({
     bootstrapFinished: (state) => {
       state.isBootstrapping = false;
     },
+    updateUser: (state, action: PayloadAction<Partial<AuthUser>>) => {
+      if (state.user) {
+        state.user = { ...state.user, ...action.payload };
+      }
+    },
   },
 });
 
-export const { setCredentials, clearCredentials, bootstrapFinished } =
+export const { setCredentials, clearCredentials, bootstrapFinished, updateUser } =
   authSlice.actions;
 export default authSlice.reducer;

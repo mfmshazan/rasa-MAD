@@ -1,12 +1,13 @@
-import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAppSelector } from '@/app/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useTheme } from '@/theme/ThemeContext';
 import type { ThemeMode } from '@/theme/ThemeContext';
 import { authService } from '@/features/auth/authService';
+import { updateUser } from '@/features/auth/authSlice';
 import { showComingSoon } from '@/utils/comingSoon';
 
 const APP_VERSION = '1.0.0';
@@ -229,7 +230,33 @@ const AppearanceRow = () => {
 export const SettingsScreen = () => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [savingName, setSavingName] = useState(false);
+
+  const handleEditName = () => {
+    setNameDraft(user?.firstName ?? '');
+    setEditingName(true);
+  };
+
+  const handleSaveName = async () => {
+    const trimmed = nameDraft.trim();
+    if (!trimmed) return;
+    setSavingName(true);
+    const { error } = await authService.updateFirstName(trimmed);
+    setSavingName(false);
+    if (error) {
+      Alert.alert('Could not save', error.message);
+    } else {
+      dispatch(updateUser({ firstName: trimmed }));
+      setEditingName(false);
+    }
+  };
+
+  const handleCancelEdit = () => setEditingName(false);
 
   const handleLogout = () => {
     Alert.alert(
@@ -296,14 +323,50 @@ export const SettingsScreen = () => {
           </Text>
         </View>
         <View style={styles.profileText}>
-          <Text
-            style={[
-              styles.profileName,
-              { fontFamily: theme.fonts.bold, color: theme.colors.text },
-            ]}
-          >
-            {user?.firstName ?? 'Guest'}
-          </Text>
+          {editingName ? (
+            <View style={styles.nameEditRow}>
+              <TextInput
+                value={nameDraft}
+                onChangeText={setNameDraft}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={handleSaveName}
+                style={[
+                  styles.nameInput,
+                  {
+                    fontFamily: theme.fonts.bold,
+                    color: theme.colors.text,
+                    backgroundColor: theme.colors.surfaceAlt,
+                    borderColor: theme.colors.primary,
+                  },
+                ]}
+              />
+              <View style={styles.nameEditActions}>
+                <Pressable
+                  onPress={handleSaveName}
+                  disabled={savingName}
+                  style={[styles.nameActionBtn, { backgroundColor: theme.colors.primary }]}
+                >
+                  <Feather name="check" size={14} color="#FFFFFF" />
+                </Pressable>
+                <Pressable
+                  onPress={handleCancelEdit}
+                  style={[styles.nameActionBtn, { backgroundColor: theme.colors.border }]}
+                >
+                  <Feather name="x" size={14} color={theme.colors.text} />
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Text
+              style={[
+                styles.profileName,
+                { fontFamily: theme.fonts.bold, color: theme.colors.text },
+              ]}
+            >
+              {user?.firstName ?? 'Guest'}
+            </Text>
+          )}
           <Text
             style={[
               styles.profileEmail,
@@ -331,7 +394,7 @@ export const SettingsScreen = () => {
         <SettingRow
           icon="user"
           label="Edit name"
-          onPress={() => showComingSoon('Edit name')}
+          onPress={handleEditName}
         />
         <SettingRow
           icon="lock"
@@ -415,6 +478,24 @@ const styles = StyleSheet.create({
   profileText: { flex: 1, gap: 4 },
   profileName: { fontSize: 20, lineHeight: 26 },
   profileEmail: { fontSize: 14 },
+
+  // Inline name edit
+  nameEditRow: { gap: 8 },
+  nameInput: {
+    fontSize: 18,
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  nameEditActions: { flexDirection: 'row', gap: 8 },
+  nameActionBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   // Settings group
   group: { gap: 8 },

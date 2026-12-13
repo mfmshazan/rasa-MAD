@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 
 import { useTheme } from '@/theme/ThemeContext';
 import { FavouritesScreen } from '@/features/favourites/screens/FavouritesScreen';
@@ -11,12 +11,12 @@ import type { AppTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
-const TAB_ICONS: Record<keyof AppTabParamList, IoniconName> = {
+const TAB_ICONS: Record<keyof AppTabParamList, FeatherName> = {
   HomeTab: 'home',
   Favourites: 'heart',
-  Settings: 'person',
+  Settings: 'user',
 };
 
 /** Icon with a pill indicator behind it when the tab is active. */
@@ -30,7 +30,6 @@ const TabIcon = ({
   color: string;
 }) => {
   const { theme } = useTheme();
-  const base = TAB_ICONS[routeName];
   return (
     <View
       style={[
@@ -41,11 +40,7 @@ const TabIcon = ({
         },
       ]}
     >
-      <Ionicons
-        name={focused ? base : (`${base}-outline` as IoniconName)}
-        size={22}
-        color={color}
-      />
+      <Feather name={TAB_ICONS[routeName]} size={22} color={color} />
     </View>
   );
 };

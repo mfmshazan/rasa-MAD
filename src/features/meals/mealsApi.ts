@@ -21,6 +21,8 @@ interface FilterResponse {
   meals: MealSummary[] | null;
 }
 
+const POPULAR_CATEGORIES = ['Beef', 'Chicken', 'Seafood', 'Dessert', 'Pasta', 'Vegetarian'];
+
 /**
  * RTK Query API for TheMealDB. RTK Query gives us caching, de-duplication and
  * loading/error flags for free — which is why we chose it over hand-rolled thunks
@@ -55,6 +57,30 @@ export const mealsApi = createApi({
           strMealThumb: meal.strMealThumb,
         })),
     }),
+    // Fetches 6 popular categories in parallel and merges the results for the
+    // "All" view — deduplicates by idMeal so no card appears twice.
+    getPopularMeals: builder.query<MealSummary[], void>({
+      async queryFn(_arg, _api, _options, fetchWithBQ) {
+        const results = await Promise.all(
+          POPULAR_CATEGORIES.map((cat) =>
+            fetchWithBQ(`filter.php?c=${encodeURIComponent(cat)}`),
+          ),
+        );
+        const seen = new Set<string>();
+        const meals: MealSummary[] = [];
+        for (const result of results) {
+          if (!result.error && result.data) {
+            for (const m of ((result.data as FilterResponse).meals ?? [])) {
+              if (!seen.has(m.idMeal)) {
+                seen.add(m.idMeal);
+                meals.push(m);
+              }
+            }
+          }
+        }
+        return { data: meals };
+      },
+    }),
   }),
 });
 
@@ -63,4 +89,5 @@ export const {
   useGetMealsByCategoryQuery,
   useGetMealByIdQuery,
   useSearchMealsQuery,
+  useGetPopularMealsQuery,
 } = mealsApi;

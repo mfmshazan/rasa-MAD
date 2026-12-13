@@ -22,11 +22,12 @@ import { MealCard } from '../components/MealCard';
 import {
   useGetCategoriesQuery,
   useGetMealsByCategoryQuery,
+  useGetPopularMealsQuery,
   useSearchMealsQuery,
 } from '../mealsApi';
 import type { MealSummary } from '../types';
 
-const DEFAULT_CATEGORY = 'Beef';
+const DEFAULT_CATEGORY = ''; // '' = "All" (shows popular meals from multiple categories)
 const MIN_SEARCH_LENGTH = 2;
 const GRID_COLS = 2;
 const SIDE_PAD = 20;
@@ -105,12 +106,14 @@ export const HomeScreen = ({ navigation }: HomeStackScreenProps<'Home'>) => {
 
   const debouncedSearch = useDebouncedValue(search.trim(), 400);
   const isSearching = debouncedSearch.length >= MIN_SEARCH_LENGTH;
+  const isAll = category === '';
 
   const categoriesQuery = useGetCategoriesQuery();
-  const categoryQuery = useGetMealsByCategoryQuery(category, { skip: isSearching });
+  const popularQuery = useGetPopularMealsQuery(undefined, { skip: isSearching || !isAll });
+  const categoryQuery = useGetMealsByCategoryQuery(category, { skip: isSearching || isAll });
   const searchQuery = useSearchMealsQuery(debouncedSearch, { skip: !isSearching });
 
-  const activeQuery = isSearching ? searchQuery : categoryQuery;
+  const activeQuery = isSearching ? searchQuery : isAll ? popularQuery : categoryQuery;
   const meals: MealSummary[] = activeQuery.data ?? [];
 
   const firstName = user?.firstName ?? 'there';
@@ -239,7 +242,7 @@ export const HomeScreen = ({ navigation }: HomeStackScreenProps<'Home'>) => {
               { fontFamily: theme.fonts.bold, color: theme.colors.text },
             ]}
           >
-            {isSearching ? 'Search results' : 'Popular recipes'}
+            {isSearching ? 'Search results' : isAll ? 'All recipes' : category}
           </Text>
           <Text
             style={[

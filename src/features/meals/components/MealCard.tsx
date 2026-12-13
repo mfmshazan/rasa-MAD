@@ -57,8 +57,8 @@ export const MealCard = ({ meal, isFavourite, onPress, onFavouritePress }: MealC
           source={{ uri: meal.strMealThumb }}
           style={styles.image}
           contentFit="cover"
-          transition={300}
-          placeholderContentFit="cover"
+          cachePolicy="memory-disk"
+          transition={0}
         />
 
         {/* Heart button floating top-right */}

@@ -511,7 +511,8 @@ export const DetailsScreen = ({ route, navigation }: HomeStackScreenProps<'Detai
           source={{ uri: meal.thumbnail }}
           style={[styles.heroImage]}
           contentFit="cover"
-          transition={200}
+          cachePolicy="memory-disk"
+          transition={0}
         />
         {/* Bottom gradient — fades into the content sheet bg colour */}
         <LinearGradient

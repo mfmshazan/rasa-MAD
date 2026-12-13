@@ -14,12 +14,42 @@ interface CategoryChipsProps {
 export const CategoryChips = ({ categories, selected, onSelect }: CategoryChipsProps) => {
   const { theme } = useTheme();
 
+  const allActive = selected === '';
+
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
     >
+      {/* "All" chip — always first, no thumbnail */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected: allActive }}
+        onPress={() => onSelect('')}
+        style={({ pressed }) => [
+          styles.chip,
+          {
+            backgroundColor: allActive ? theme.colors.primary : theme.colors.surface,
+            borderColor: allActive ? theme.colors.primary : theme.colors.border,
+            borderRadius: theme.radii.pill,
+            opacity: pressed ? 0.8 : 1,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            styles.label,
+            {
+              fontFamily: theme.fonts.semibold,
+              color: allActive ? theme.colors.primaryText : theme.colors.text,
+            },
+          ]}
+        >
+          All
+        </Text>
+      </Pressable>
+
       {categories.map((category) => {
         const isActive = category.name === selected;
         return (

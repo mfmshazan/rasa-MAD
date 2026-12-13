@@ -40,4 +40,9 @@ export const authService = {
   onAuthStateChange: (
     callback: (event: AuthChangeEvent, session: Session | null) => void,
   ) => supabase.auth.onAuthStateChange(callback),
+
+  updateFirstName: (firstName: string) =>
+    supabase.auth.updateUser({
+      data: { first_name: firstName, full_name: firstName },
+    }),
 };
